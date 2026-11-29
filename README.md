@@ -31,15 +31,6 @@ Cells outside the grid are treated as dead (the edges do not wrap around).
 - The raylib library installed
 - Tested setup described by the author: MSYS2 UCRT64 on Windows
 
-## Before you compile
-Two small fixes are needed for the code to compile:
-
-1. In `simulation.h`, add this declaration immediately after `randomDensity`:
-   ```cpp
-   void countPopulation();
-   ```
-2. In `rendering.h`, replace `(Color){ 12, 20, 36, 255 }` with `Color{ 12, 20, 36, 255 }` in both panel-drawing functions.
-
 ## Compile
 Keep all three source files in the same folder. Only `main.cpp` is compiled; it includes the two headers.
 
