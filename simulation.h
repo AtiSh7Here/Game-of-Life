@@ -50,7 +50,7 @@ void randomizeGrid()
     {
         for (int col = 0; col < GRID_COLS; col++)
         {
-            float randomValue = (float)rand() / RAND_MAX;
+            float randomValue = static_cast<float>(rand()) / RAND_MAX;
 
             if (randomValue < randomDensity)
                 grid[row][col] = 1;
@@ -60,7 +60,7 @@ void randomizeGrid()
             nextGrid[row][col] = 0;
 
             // Start the visual animation at the correct value
-            visualGrid[row][col] = (float)grid[row][col];
+            visualGrid[row][col] = static_cast<float>(grid[row][col]);
         }
     }
 
@@ -137,8 +137,6 @@ void updateGrid()
     }
 
     generation++;
-
-    
 }
 
 // --------------------------------------------------
@@ -175,7 +173,7 @@ void updateVisualGrid(float deltaTime)
     {
         for (int col = 0; col < GRID_COLS; col++)
         {
-            float target = (float)grid[row][col];
+            float target = static_cast<float>(grid[row][col]);
 
             visualGrid[row][col] +=
                 (target - visualGrid[row][col]) * amount;
