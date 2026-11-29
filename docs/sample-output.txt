@@ -1,0 +1,57 @@
+Illustrative HUD text for the Game of Life program (hand-written from the rules and the HUD code, not copied from a real run; the real program is graphical and may differ)
+
+The program has no console menu. Compiling prints nothing when it succeeds. All output is drawn inside the window.
+
+--- Example 1: three cells in a row, stepping with N ---
+
+Press C, then draw three cells in a row with the left mouse button.
+
+CONWAY'S GAME OF LIFE
+PAUSED
+GENERATION: 0
+SPEED: 5.0 GEN/SEC
+LIVING CELLS: 3
+DEAD CELLS: 19197
+THEME: Turquoise
+
+Press N (the row turns into a column):
+
+CONWAY'S GAME OF LIFE
+PAUSED
+GENERATION: 1
+SPEED: 5.0 GEN/SEC
+LIVING CELLS: 3
+DEAD CELLS: 19197
+THEME: Turquoise
+
+Press N again (the column turns back into a row):
+
+CONWAY'S GAME OF LIFE
+PAUSED
+GENERATION: 2
+SPEED: 5.0 GEN/SEC
+LIVING CELLS: 3
+DEAD CELLS: 19197
+THEME: Turquoise
+
+--- Example 2: three cells in the top row (dead border) ---
+
+Press C, then draw three cells in row 0, columns 0-2.
+
+GENERATION: 0   LIVING CELLS: 3   DEAD CELLS: 19197
+GENERATION: 1   LIVING CELLS: 2   DEAD CELLS: 19198   (after N)
+GENERATION: 2   LIVING CELLS: 0   DEAD CELLS: 19200   (after N)
+
+--- Example 3: clearing the world ---
+
+Press C:
+
+CONWAY'S GAME OF LIFE
+PAUSED
+GENERATION: 0
+SPEED: 5.0 GEN/SEC
+LIVING CELLS: 0
+DEAD CELLS: 19200
+THEME: Turquoise
+
+Note: LIVING CELLS + DEAD CELLS is always 19200 (120 rows x 160 columns).

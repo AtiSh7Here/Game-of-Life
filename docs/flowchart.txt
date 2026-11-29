@@ -1,0 +1,68 @@
+CONWAY'S GAME OF LIFE — FLOW DESCRIPTION
+
+START
+  |
+  v
+Seed random numbers, open window, set 60 FPS
+  |
+  v
+Set up camera and create a random starting world
+  |
+  v
+Has the window been closed (ESC / close button)?
+  |
+  +--> Yes --> Close window --> END
+  |
+  No
+  |
+  v
+Read input
+  +--> Keyboard: SPACE, R, C, N, UP/DOWN, M, H, F, [ ], + -
+  +--> Camera: mouse wheel zoom, middle-mouse drag
+  +--> Mouse: left click creates a cell, right click removes a cell
+  |
+  v
+Is the simulation running?
+  |
+  +--> No ---------------------------------------+
+  |                                              |
+  Yes                                            |
+  |                                              |
+  v                                              |
+Add elapsed time to the timer                    |
+  |                                              |
+  v                                              |
+Timer >= 1 / speed (and fewer than 5 updates     |
+this frame)?                                     |
+  |                                              |
+  +--> Yes --> Compute the next generation       |
+  |            (see below), lower the timer,     |
+  |            and check again                   |
+  |                                              |
+  +--> No ---------------------------------------+
+                                                 |
+                                                 v
+                              Move visual brightness toward each cell's state
+                                                 |
+                                                 v
+                              Draw the world, then the HUD and controls
+                                                 |
+                                                 v
+                              Back to "Has the window been closed?"
+
+Computing the next generation (updateGrid):
+  For every cell in the grid:
+    Count living neighbours (cells outside the grid count as dead)
+    Alive cell: 2 or 3 neighbours --> stays alive, otherwise dies
+    Dead cell:  exactly 3 neighbours --> becomes alive, otherwise stays dead
+    Write the result into the next grid
+  Copy the next grid into the current grid
+  Add 1 to the generation counter and recount living and dead cells
+
+Key decisions:
+- Every new state is computed from the current grid only, never from cells already updated.
+- The visual grid is used only for drawing and never changes the rules.
+- Speed is limited to 1-30 generations per second.
+- Random density is limited to 0.05-0.95.
+- Zoom is limited to 0.15-5.0, and cell size has a minimum of 5.
+- Clicks outside the 160 x 120 world are ignored.
