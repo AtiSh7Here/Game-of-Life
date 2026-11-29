@@ -1,306 +1,288 @@
 
-#ifndef RENDERING_H
-#define RENDERING_H
-
 #include "raylib.h"
 #include "simulation.h"
+#include "rendering.h"
+
+#include <cstdlib>
+#include <ctime>
 #include <cmath>
 
 // --------------------------------------------------
-// Graphics settings
+// Main settings
 // --------------------------------------------------
 
-const int THEME_COUNT = 4;
+bool isRunning = true;
 
-int currentTheme = 0;
+float simulationSpeed = 5.0f; // Generations per second
+float simulationTimer = 0.0f;
 
-float cellSize = 14.0f;
+int screenWidth;
+int screenHeight;
 
-Color backgroundColor = { 7, 12, 24, 255 };
-Color gridColor = { 23, 34, 52, 255 };
+// --------------------------------------------------
+// Update screen and camera after resizing
+// --------------------------------------------------
 
-Color themeColors[THEME_COUNT] =
+void updateScreenSize()
 {
-    { 40, 235, 210, 255 },  // Turquoise
-    { 160, 105, 255, 255 }, // Purple
-    { 100, 235, 140, 255 }, // Green
-    { 255, 180, 75, 255 }   // Amber
-};
+    screenWidth = GetScreenWidth();
+    screenHeight = GetScreenHeight();
 
-Camera2D camera = { 0 };
-
-bool showControls = true;
-
-// --------------------------------------------------
-// Initialize camera
-// --------------------------------------------------
-void initializeCamera(int screenWidth, int screenHeight)
-{
-    camera.target = {
-        GRID_COLS * cellSize / 2.0f,
-        GRID_ROWS * cellSize / 2.0f
-    };
-
-    camera.offset = {
+    camera.offset = Vector2{
         screenWidth / 2.0f,
         screenHeight / 2.0f
     };
-
-    camera.rotation = 0.0f;
-    camera.zoom = 0.75f;
 }
 
 // --------------------------------------------------
-// Change color theme
+// Handle camera movement and zoom
 // --------------------------------------------------
-void changeTheme()
+
+void handleCamera()
 {
-    currentTheme++;
+    // Zoom using mouse wheel
+    float wheel = GetMouseWheelMove();
 
-    if (currentTheme >= THEME_COUNT)
-        currentTheme = 0;
-}
-
-// --------------------------------------------------
-// Get cell color
-// --------------------------------------------------
-Color getCellColor(float brightness)
-{
-    Color baseColor = themeColors[currentTheme];
-
-    // Make brighter cells more intense
-    Color darkColor = {
-        (unsigned char)(baseColor.r * 0.30f),
-        (unsigned char)(baseColor.g * 0.30f),
-        (unsigned char)(baseColor.b * 0.30f),
-        255
-    };
-
-    Color result;
-
-    result.r = (unsigned char)(
-        darkColor.r + (baseColor.r - darkColor.r) * brightness
-    );
-
-    result.g = (unsigned char)(
-        darkColor.g + (baseColor.g - darkColor.g) * brightness
-    );
-
-    result.b = (unsigned char)(
-        darkColor.b + (baseColor.b - darkColor.b) * brightness
-    );
-
-    result.a = 255;
-
-    return result;
-}
-
-// --------------------------------------------------
-// Draw the simulation grid
-// --------------------------------------------------
-void drawGrid()
-{
-    float worldWidth = GRID_COLS * cellSize;
-    float worldHeight = GRID_ROWS * cellSize;
-
-    // Draw a subtle background behind the world
-    DrawRectangle(
-        0, 0,
-        (int)worldWidth,
-        (int)worldHeight,
-        backgroundColor
-    );
-
-    for (int row = 0; row < GRID_ROWS; row++)
+    if (wheel != 0.0f)
     {
-        for (int col = 0; col < GRID_COLS; col++)
-        {
-            float brightness = visualGrid[row][col];
+        camera.zoom += wheel * 0.12f;
 
-            float x = col * cellSize;
-            float y = row * cellSize;
+        if (camera.zoom < 0.15f)
+            camera.zoom = 0.15f;
 
-            if (brightness > 0.01f)
-            {
-                Color color = getCellColor(brightness);
+        if (camera.zoom > 5.0f)
+            camera.zoom = 5.0f;
+    }
 
-                // Soft outer glow
-                DrawRectangleRounded(
-                    {
-                        x - cellSize * 0.10f,
-                        y - cellSize * 0.10f,
-                        cellSize * 1.20f,
-                        cellSize * 1.20f
-                    },
-                    0.35f,
-                    4,
-                    Fade(color, brightness * 0.16f)
-                );
+    // Move camera using middle mouse button
+    if (IsMouseButtonDown(MOUSE_BUTTON_MIDDLE))
+    {
+        Vector2 movement = GetMouseDelta();
 
-                // Main living cell
-                DrawRectangleRounded(
-                    {
-                        x + cellSize * 0.12f,
-                        y + cellSize * 0.12f,
-                        cellSize * 0.76f,
-                        cellSize * 0.76f
-                    },
-                    0.30f,
-                    4,
-                    Fade(color, brightness)
-                );
-            }
-
-            // Subtle grid lines
-            DrawRectangleLines(
-                (int)x,
-                (int)y,
-                (int)cellSize,
-                (int)cellSize,
-                Fade(gridColor, 0.65f)
-            );
-        }
+        camera.target.x -= movement.x / camera.zoom;
+        camera.target.y -= movement.y / camera.zoom;
     }
 }
 
 // --------------------------------------------------
-// Draw a small panel background
+// Handle mouse drawing
 // --------------------------------------------------
-void drawPanel(int x, int y, int width, int height)
+
+void handleMouse()
 {
-    DrawRectangleRounded(
-        {
-            (float)x,
-            (float)y,
-            (float)width,
-            (float)height
-        },
-        0.12f,
-        8,
-        Fade((Color){ 12, 20, 36, 255 }, 0.94f)
-    );
+    Vector2 mouse = GetMousePosition();
 
-    DrawRectangleRoundedLines(
-        {
-            (float)x,
-            (float)y,
-            (float)width,
-            (float)height
-        },
-        0.12f,
-        8,
-        Fade((Color){ 90, 130, 165, 255 }, 0.22f)
-    );
-}
+    // Convert screen coordinates into world coordinates
+    Vector2 world = GetScreenToWorld2D(mouse, camera);
 
-// --------------------------------------------------
-// Draw main information panel
-// --------------------------------------------------
-void drawHUD(bool isRunning, float simulationSpeed)
-{
-    Color accent = themeColors[currentTheme];
+    int col = static_cast<int>(floorf(world.x / cellSize));
+    int row = static_cast<int>(floorf(world.y / cellSize));
 
-    drawPanel(18, 18, 330, 145);
-
-    DrawText(
-        "CONWAY'S GAME OF LIFE",
-        34, 31, 21, accent
-    );
-
-    DrawText(
-        isRunning ? "RUNNING" : "PAUSED",
-        34, 66, 16,
-        isRunning ? GREEN : ORANGE
-    );
-
-    DrawText(
-        TextFormat("GENERATION: %d", generation),
-        34, 94, 16, RAYWHITE
-    );
-
-    DrawText(
-        TextFormat("SPEED: %.1f GEN/SEC", simulationSpeed),
-        34, 120, 16, RAYWHITE
-    );
-
-    drawPanel(18, 173, 330, 85);
-
-    DrawText(
-        TextFormat("LIVING CELLS: %d", livingCells),
-        34, 188, 16, accent
-    );
-
-    DrawText(
-        TextFormat("DEAD CELLS: %d", deadCells),
-        34, 218, 16, LIGHTGRAY
-    );
-
-    // Theme indicator
-    const char* themeNames[THEME_COUNT] =
-    {
-        "Turquoise", "Purple", "Green", "Amber"
-    };
-
-    DrawText(
-        TextFormat("THEME: %s", themeNames[currentTheme]),
-        34, 241, 14, LIGHTGRAY
-    );
-}
-
-// --------------------------------------------------
-// Draw controls guide
-// --------------------------------------------------
-void drawControlGuide(int screenWidth, int screenHeight)
-{
-    if (!showControls)
+    if (row < 0 || row >= GRID_ROWS ||
+        col < 0 || col >= GRID_COLS)
         return;
 
-    int panelWidth = 440;
-    int panelHeight = 110;
+    // Create living cells
+    if (IsMouseButtonDown(MOUSE_BUTTON_LEFT))
+        setCell(row, col, 1);
 
-    int panelX = screenWidth - panelWidth - 18;
-    int panelY = screenHeight - panelHeight - 18;
-
-    drawPanel(panelX, panelY, panelWidth, panelHeight);
-
-    DrawText("CONTROLS",
-             panelX + 16, panelY + 12, 17, SKYBLUE);
-
-    DrawText(
-        "SPACE: Play/Pause    R: Random    C: Clear",
-        panelX + 16, panelY + 40, 14, RAYWHITE
-    );
-
-    DrawText(
-        "N: Step    Mouse: Draw/Erase    Wheel: Zoom",
-        panelX + 16, panelY + 62, 14, RAYWHITE
-    );
-
-    DrawText(
-        "Middle Mouse: Move    M: Theme    F: Fullscreen",
-        panelX + 16, panelY + 84, 14, RAYWHITE
-    );
+    // Remove living cells
+    if (IsMouseButtonDown(MOUSE_BUTTON_RIGHT))
+        setCell(row, col, 0);
 }
 
 // --------------------------------------------------
-// Draw the complete interface
+// Handle keyboard controls
 // --------------------------------------------------
-void drawInterface(
-    bool isRunning,
-    float simulationSpeed,
-    int screenWidth,
-    int screenHeight
-)
+
+void handleKeyboard()
 {
-    drawHUD(isRunning, simulationSpeed);
+    // Play / Pause
+    if (IsKeyPressed(KEY_SPACE))
+        isRunning = !isRunning;
 
-    drawControlGuide(screenWidth, screenHeight);
+    // Randomize
+    if (IsKeyPressed(KEY_R))
+    {
+        randomizeGrid();
+        simulationTimer = 0.0f;
+    }
 
-    // Small guide toggle message
-    DrawText(
-        "H: Toggle Controls    +/-: Cell Size    [ ]: Density",
-        18, screenHeight - 25, 14, LIGHTGRAY
-    );
+    // Clear
+    if (IsKeyPressed(KEY_C))
+    {
+        clearGrid();
+        isRunning = false;
+        simulationTimer = 0.0f;
+    }
+
+    // Advance exactly one generation
+    if (IsKeyPressed(KEY_N))
+    {
+        updateGrid();
+        simulationTimer = 0.0f;
+    }
+
+    // Change simulation speed
+    if (IsKeyPressed(KEY_UP))
+        simulationSpeed += 1.0f;
+
+    if (IsKeyPressed(KEY_DOWN))
+        simulationSpeed -= 1.0f;
+
+    if (simulationSpeed < 1.0f)
+        simulationSpeed = 1.0f;
+
+    if (simulationSpeed > 30.0f)
+        simulationSpeed = 30.0f;
+
+    // Change theme
+    if (IsKeyPressed(KEY_M))
+        changeTheme();
+
+    // Show / hide controls
+    if (IsKeyPressed(KEY_H))
+        showControls = !showControls;
+
+    // Adjust random population density
+    if (IsKeyPressed(KEY_RIGHT_BRACKET))
+        randomDensity += 0.05f;
+
+    if (IsKeyPressed(KEY_LEFT_BRACKET))
+        randomDensity -= 0.05f;
+
+    if (randomDensity < 0.05f)
+        randomDensity = 0.05f;
+
+    if (randomDensity > 0.95f)
+        randomDensity = 0.95f;
+
+    // Adjust cell size
+    if (IsKeyPressed(KEY_EQUAL))
+    {
+        cellSize += 1.0f;
+
+        camera.target = Vector2{
+            GRID_COLS * cellSize / 2.0f,
+            GRID_ROWS * cellSize / 2.0f
+        };
+    }
+
+    if (IsKeyPressed(KEY_MINUS))
+    {
+        cellSize -= 1.0f;
+
+        if (cellSize < 5.0f)
+            cellSize = 5.0f;
+
+        camera.target = Vector2{
+            GRID_COLS * cellSize / 2.0f,
+            GRID_ROWS * cellSize / 2.0f
+        };
+    }
+
+    // Toggle fullscreen
+    if (IsKeyPressed(KEY_F))
+    {
+        ToggleFullscreen();
+        updateScreenSize();
+    }
 }
 
-#endif
+// --------------------------------------------------
+// Main program
+// --------------------------------------------------
+
+int main()
+{
+    srand(static_cast<unsigned int>(time(0)));
+
+    // Initialize Raylib
+    InitWindow(1280, 800, "Conway's Game of Life");
+
+    ToggleFullscreen();
+
+    SetTargetFPS(60);
+
+    updateScreenSize();
+
+    // Initialize camera
+    initializeCamera(screenWidth, screenHeight);
+
+    // Create initial random world
+    randomizeGrid();
+
+    // Main loop
+    while (!WindowShouldClose())
+    {
+        float deltaTime = GetFrameTime();
+
+        // ==========================================
+        // INPUT
+        // ==========================================
+
+        handleKeyboard();
+
+        handleCamera();
+
+        handleMouse();
+
+        // ==========================================
+        // SIMULATION
+        // ==========================================
+
+        if (isRunning)
+        {
+            simulationTimer += deltaTime;
+
+            float interval = 1.0f / simulationSpeed;
+
+            // Allow several updates if the frame is delayed
+            int updates = 0;
+
+            while (simulationTimer >= interval && updates < 5)
+            {
+                updateGrid();
+
+                simulationTimer -= interval;
+                updates++;
+            }
+
+            // Prevent excessive catch-up after a long delay
+            if (updates == 5 && simulationTimer >= interval)
+                simulationTimer = 0.0f;
+        }
+
+        // Update only the visual animation
+        updateVisualGrid(deltaTime);
+
+        // ==========================================
+        // DRAWING
+        // ==========================================
+
+        BeginDrawing();
+
+        ClearBackground(backgroundColor);
+
+        // Draw the world using the camera
+        BeginMode2D(camera);
+
+        drawGrid();
+
+        EndMode2D();
+
+        // Draw interface outside the camera
+        drawInterface(
+            isRunning,
+            simulationSpeed,
+            screenWidth,
+            screenHeight
+        );
+
+        EndDrawing();
+    }
+
+    CloseWindow();
+
+    return 0;
+}
