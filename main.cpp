@@ -28,9 +28,10 @@ void updateScreenSize()
     screenWidth = GetScreenWidth();
     screenHeight = GetScreenHeight();
 
-    camera.offset = {
+    camera.offset = Vector2{
         screenWidth / 2.0f,
-        screenHeight / 2.0f};
+        screenHeight / 2.0f
+    };
 }
 
 // --------------------------------------------------
@@ -74,8 +75,8 @@ void handleMouse()
     // Convert screen coordinates into world coordinates
     Vector2 world = GetScreenToWorld2D(mouse, camera);
 
-    int col = (int)floorf(world.x / cellSize);
-    int row = (int)floorf(world.y / cellSize);
+    int col = static_cast<int>(floorf(world.x / cellSize));
+    int row = static_cast<int>(floorf(world.y / cellSize));
 
     if (row < 0 || row >= GRID_ROWS ||
         col < 0 || col >= GRID_COLS)
@@ -161,9 +162,10 @@ void handleKeyboard()
     {
         cellSize += 1.0f;
 
-        camera.target = {
+        camera.target = Vector2{
             GRID_COLS * cellSize / 2.0f,
-            GRID_ROWS * cellSize / 2.0f};
+            GRID_ROWS * cellSize / 2.0f
+        };
     }
 
     if (IsKeyPressed(KEY_MINUS))
@@ -173,9 +175,10 @@ void handleKeyboard()
         if (cellSize < 5.0f)
             cellSize = 5.0f;
 
-        camera.target = {
+        camera.target = Vector2{
             GRID_COLS * cellSize / 2.0f,
-            GRID_ROWS * cellSize / 2.0f};
+            GRID_ROWS * cellSize / 2.0f
+        };
     }
 
     // Toggle fullscreen
@@ -192,7 +195,7 @@ void handleKeyboard()
 
 int main()
 {
-    srand((unsigned int)time(0));
+    srand(static_cast<unsigned int>(time(0)));
 
     // Initialize Raylib
     InitWindow(1280, 800, "Conway's Game of Life");
@@ -273,7 +276,8 @@ int main()
             isRunning,
             simulationSpeed,
             screenWidth,
-            screenHeight);
+            screenHeight
+        );
 
         EndDrawing();
     }
